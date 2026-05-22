@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Registre de présences{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Today's attendance -->
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-check-fill text-success me-2"></i>Présences du jour</span>
+        <span class="badge bg-success">{{ records|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% if records %}
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Nom</th>
+              <th>Heure</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td><i class="bi bi-person-check-fill text-success me-2"></i>{{ r.name }}</td>
+              <td>{{ r.marked_at[11:16] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-calendar-x display-4 d-block mb-2"></i>
+          Aucune présence enregistrée aujourd'hui
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Full history -->
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-archive-fill text-secondary me-2"></i>Historique complet</span>
+        <span class="badge bg-secondary">{{ all_records|length }}</span>
+      </div>
+      <div class="card-body p-0" style="max-height:520px;overflow-y:auto;">
+        {% if all_records %}
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-dark sticky-top">
+            <tr>
+              <th>Nom</th>
+              <th>Date</th>
+              <th>Heure</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in all_records %}
+            <tr>
+              <td><i class="bi bi-person me-1"></i>{{ r.name }}</td>
+              <td>{{ r.date }}</td>
+              <td>{{ r.marked_at[11:16] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-inbox display-4 d-block mb-2"></i>
+          Aucun historique disponible
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

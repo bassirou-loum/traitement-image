@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Enregistrer{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Camera -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-camera-fill text-primary me-2"></i>Capture du visage
+      </div>
+      <div class="card-body p-0">
+        <img src="/video/register" class="video-feed" alt="Caméra" />
+      </div>
+      <div class="card-footer text-muted small">
+        <i class="bi bi-info-circle me-1"></i>Centrez votre visage dans le cadre, seul, bien éclairé.
+      </div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-person-plus-fill text-primary me-2"></i>Nouvelle inscription
+      </div>
+      <div class="card-body">
+        <div id="alertBox" class="d-none mb-3"></div>
+
+        <div class="mb-3">
+          <label for="inputName" class="form-label fw-semibold">Nom complet</label>
+          <input type="text" id="inputName" class="form-control form-control-lg"
+                 placeholder="Ex: Amadou Diallo" autofocus />
+        </div>
+
+        <button id="btnCapture" class="btn btn-primary btn-lg w-100" onclick="captureAndRegister()">
+          <i class="bi bi-camera-fill me-2"></i>Capturer &amp; Enregistrer
+        </button>
+
+        <hr class="my-4" />
+
+        <h6 class="text-muted mb-3">
+          <i class="bi bi-people me-2"></i>Personnes enregistrées
+          <span id="personCount" class="badge bg-secondary ms-1">{{ persons|length }}</span>
+        </h6>
+        <ul id="personList" class="list-group list-group-flush">
+          {% for p in persons %}
+          <li class="list-group-item d-flex justify-content-between align-items-center" id="person-{{ p.id }}">
+            <span><i class="bi bi-person-fill text-secondary me-2"></i>{{ p.name }}</span>
+            <button class="btn btn-sm btn-outline-danger" onclick="deletePerson({{ p.id }}, '{{ p.name }}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </li>
+          {% else %}
+          <li class="list-group-item text-muted text-center" id="emptyMsg">Aucune personne enregistrée</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function captureAndRegister() {
+    const name = document.getElementById('inputName').value.trim();
+    if (!name) {
+      showAlert('danger', 'Veuillez saisir un nom.');
+      return;
+    }
+
+    const btn = document.getElementById('btnCapture');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Traitement…';
+
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name})
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showAlert('success', data.message);
+        addPersonToList(data.id, name);
+        document.getElementById('inputName').value = '';
+      } else {
+        showAlert('warning', data.message);
+      }
+    } catch (e) {
+      showAlert('danger', 'Erreur de connexion : ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-camera-fill me-2"></i>Capturer &amp; Enregistrer';
+    }
+  }
+
+  async function deletePerson(id, name) {
+    if (!confirm(`Supprimer "${name}" ?`)) return;
+    await fetch(`/api/persons/${id}`, {method: 'DELETE'});
+    const el = document.getElementById('person-' + id);
+    if (el) el.remove();
+    updateCount(-1);
+  }
+
+  function addPersonToList(id, name) {
+    const ul = document.getElementById('personList');
+    const empty = document.getElementById('emptyMsg');
+    if (empty) empty.remove();
+    const li = document.createElement('li');
+    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+    li.id = 'person-' + id;
+    li.innerHTML = `
+      <span><i class="bi bi-person-fill text-secondary me-2"></i>${name}</span>
+      <button class="btn btn-sm btn-outline-danger" onclick="deletePerson(${id}, '${name}')">
+        <i class="bi bi-trash"></i>
+      </button>`;
+    ul.appendChild(li);
+    updateCount(1);
+  }
+
+  function updateCount(delta) {
+    const badge = document.getElementById('personCount');
+    badge.textContent = parseInt(badge.textContent || '0') + delta;
+  }
+
+  function showAlert(type, msg) {
+    const box = document.getElementById('alertBox');
+    box.className = `alert alert-${type}`;
+    box.innerHTML = msg;
+    box.classList.remove('d-none');
+    setTimeout(() => box.classList.add('d-none'), 5000);
+  }
+
+  document.getElementById('inputName').addEventListener('keydown', e => {
+    if (e.key === 'Enter') captureAndRegister();
+  });
+</script>
+{% endblock %}

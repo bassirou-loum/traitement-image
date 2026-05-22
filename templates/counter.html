@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Comptage{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Video -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-people-fill text-info me-2"></i>Détection – Personnes dans la salle</span>
+        <span class="badge bg-success live-badge"><i class="bi bi-circle-fill me-1" style="font-size:.6rem"></i>LIVE</span>
+      </div>
+      <div class="card-body p-0">
+        <img src="/video/counter" class="video-feed" alt="Comptage" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Counter panel -->
+  <div class="col-lg-4 d-flex flex-column gap-3">
+
+    <!-- Big counter -->
+    <div class="card shadow text-center py-5 counter-card">
+      <div class="card-body">
+        <div class="text-muted small mb-2 text-uppercase tracking-wide">
+          <i class="bi bi-eye me-1"></i>Personnes détectées
+        </div>
+        <div id="bigCount" class="counter-number">–</div>
+        <div class="text-muted mt-2 small">dans la salle</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card shadow-sm flex-grow-1">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-clock-history me-2"></i>Historique (dernière minute)
+      </div>
+      <div class="card-body p-2">
+        <canvas id="chartHistory" height="160"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const MAX_POINTS = 20;
+  const labels = [];
+  const data = [];
+
+  const ctx = document.getElementById('chartHistory').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Personnes',
+        data,
+        borderColor: '#0dcaf0',
+        backgroundColor: 'rgba(13,202,240,0.15)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      animation: false,
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+        x: { display: false }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  async function refresh() {
+    try {
+      const res = await fetch('/api/count');
+      const { count } = await res.json();
+
+      document.getElementById('bigCount').textContent = count;
+
+      const now = new Date().toLocaleTimeString('fr-FR');
+      labels.push(now);
+      data.push(count);
+      if (labels.length > MAX_POINTS) { labels.shift(); data.shift(); }
+      chart.update();
+    } catch (e) { console.error(e); }
+  }
+
+  refresh();
+  setInterval(refresh, 1000);
+</script>
+{% endblock %}
